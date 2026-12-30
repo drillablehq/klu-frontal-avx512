@@ -1,0 +1,21 @@
+# Hardware Benchmark Transcript: klu-frontal-avx512 vs SuiteSparse KLU (Zen 4)
+# CPU: Ryzen 9 7950X3D (x86_64, Zen 4, AVX-512F + FMA), single core pinned (taskset -c 26)
+# Compiler: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+# Flags: -std=c11 -O3 -march=znver4 -ffp-contract=off
+# Incumbent: Live linked SuiteSparse KLU (libklu.a, klu_refactor, unscaled common.scale=0, -O3 -march=znver4)
+# Corpus: 6 real PGLib-OPF AC power-flow Jacobians (3 Newton iterates per grid, 18 solves total)
+# Parity criterion: Relative residual ||Ax - b||_inf / (||A||_1 ||x||_inf + ||b||_inf) <= 1e-11 on all 18 solves
+
+[dev]
+PARITY_OK grids=3
+g0 case1354_pegase (n=2708,  nnz=19096, lnz=12274): klu_frontal=0.041ms  klu=0.092ms  speedup=2.26x
+g1 case2869_pegase (n=5738,  nnz=43220, lnz=30977): klu_frontal=0.109ms  klu=0.287ms  speedup=2.63x
+g2 case3012wp_k    (n=6024,  nnz=40576, lnz=34904): klu_frontal=0.132ms  klu=0.337ms  speedup=2.55x
+dev_geom_mean_speedup=2.47x
+
+[heldout]
+PARITY_OK grids=3
+g0 case2383wp_k    (n=4766,  nnz=32620, lnz=27003): klu_frontal=0.104ms  klu=0.255ms  speedup=2.44x
+g1 case6470_rte    (n=12940, nnz=90408, lnz=66190): klu_frontal=0.270ms  klu=0.754ms  speedup=2.79x
+g2 case9241_pegase (n=18482, nnz=150620, lnz=121321): klu_frontal=0.477ms klu=1.446ms  speedup=3.03x
+heldout_geom_mean_speedup=2.74x

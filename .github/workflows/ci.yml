@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  c11-tests:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run strict C11 + UBSan/ASan differential tests
+        run: make test-ubsan
+      - name: Verify AVX-512F and scalar strict C11 object builds (Linux x86_64)
+        if: runner.os == 'Linux'
+        run: |
+          gcc -std=c11 -O3 -ffp-contract=off \
+            -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow -Wundef -Wstrict-prototypes \
+            -Iinclude -c src/klu_frontal.c -o /tmp/klu_frontal_scalar.o
+          nm -u /tmp/klu_frontal_scalar.o
+          gcc -std=c11 -O3 -mavx512f -mfma -ffp-contract=off \
+            -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow -Wundef -Wstrict-prototypes \
+            -Iinclude -c src/klu_frontal.c -o /tmp/klu_frontal_avx512.o
+          nm -u /tmp/klu_frontal_avx512.o
+
+  lean4-proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean 4 (elan)
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:v4.34.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/lean" --version
+      - name: Run full verification suite (manifest + Lean 4 + C11 UBSan/ASan)
+        run: python3 verify.py
